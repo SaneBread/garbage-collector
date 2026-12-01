@@ -59,6 +59,7 @@ import {
   withChoice,
 } from "libram";
 import { acquire } from "./acquire";
+import { Macro, withMacro } from "./combat";
 import {
   aprilFoolsRufus,
   bestShadowRift,
@@ -600,7 +601,12 @@ export const rufusPotion = new Potion($item`closed-circuit pay phone`, {
       // Grab the buff from the NC
       const curTurncount = myTurncount();
       if (have($item`Rufus's shadow lodestone`)) {
-        withChoice(1500, 2, () => adv1(bestShadowRift(), -1, ""));
+        // adv1 can run on into a free rift fight after the choice. Fight it with
+        // garbo's plain rift macro, not whatever target macro is still loaded,
+        // which aborts on any monster that is not the target.
+        withMacro(Macro.basicCombat(), () =>
+          withChoice(1500, 2, () => adv1(bestShadowRift(), -1, "")),
+        );
       }
       if (myTurncount() > curTurncount) {
         throw new Error("Failed to acquire Shadow Waters and spent a turn!");
