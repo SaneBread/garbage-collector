@@ -68,6 +68,7 @@ import {
   bestHarvestSwap,
   blackRoseWillGrow,
   canSwapGarden,
+  guardGardenVisit,
   harvestGarden,
 } from "../resources/garden";
 import { leprecondoTask } from "../resources/leprecondo";
@@ -840,7 +841,9 @@ const DailyItemTasks: GarboTask[] = [
       }
     },
     do: () => {
-      BlackRoseGarden.obtainItems();
+      guardGardenVisit("take its items", [], () =>
+        BlackRoseGarden.obtainItems(),
+      );
       set("_garbo_roseGardenLooted", true);
     },
     post: () => {

@@ -3,6 +3,7 @@ import {
   Item,
   Monster,
   myGardenType,
+  print,
   use,
   visitUrl,
 } from "kolmafia";
@@ -15,6 +16,7 @@ import {
   have,
   haveInCampground,
   maxBy,
+  set,
   sum,
 } from "libram";
 import { globalOptions } from "../config";
@@ -81,6 +83,33 @@ export function canSwapGarden(): boolean {
   return startingGarden !== $item`black garden rose`;
 }
 
+/**
+ * A Black Rose Garden visit can land on a choice page that carries no choice number. KoLmafia
+ * then keeps no page text, and availableChoiceExtras(), which every libram BlackRoseGarden call
+ * reads the garden through, throws a NullPointerException. On 2026-12-08 that happened on the
+ * visit after a garden fight and ended the whole garbo run with 315 adventures left. Run each
+ * garden visit through this: on that error, skip the garden for the rest of the day and carry on.
+ * Any other error is thrown as before.
+ */
+export function guardGardenVisit<T>(
+  what: string,
+  fallback: T,
+  visit: () => T,
+): T {
+  try {
+    return visit();
+  } catch (error) {
+    if (!/NullPointerException/.test(String(error))) throw error;
+    print(
+      `Could not read the Black Rose Garden while trying to ${what}; skipping the garden for today.`,
+      "red",
+    );
+    set("_garbo_blackRoseFightsDone", true);
+    set("_garbo_roseGardenLooted", true);
+    return fallback;
+  }
+}
+
 let cachedBlackRoseGardenMonsters: Monster[] | null = null;
 
 export function blackRoseGardenMonsters(): Monster[] {
@@ -107,7 +136,11 @@ export function refreshBlackRoseGardenMonsters(): void {
     throw new Error("Failed to plant the Black Rose Garden.");
   }
   try {
-    cachedBlackRoseGardenMonsters = BlackRoseGarden.availableMonsters();
+    cachedBlackRoseGardenMonsters = guardGardenVisit(
+      "list its monsters",
+      [],
+      () => BlackRoseGarden.availableMonsters(),
+    );
   } finally {
     if (previousGarden && previousGarden !== $item`black garden rose`) {
       use(previousGarden);
