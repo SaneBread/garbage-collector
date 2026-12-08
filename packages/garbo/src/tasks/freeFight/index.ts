@@ -90,6 +90,7 @@ import { ghostAdventure } from "../../resources/protonpack";
 import {
   blackRoseGardenMonsters,
   canSwapGarden,
+  guardGardenVisit,
   refreshBlackRoseGardenMonsters,
 } from "../../resources/garden";
 import { shouldAugustCast } from "../../resources/scepter";
@@ -1246,7 +1247,10 @@ const FreeFightTasks = [
       if (!(adventure.target instanceof Monster)) {
         throw new Error("Expected a garden monster");
       }
-      BlackRoseGarden.fightMonster(adventure.target);
+      const target = adventure.target;
+      guardGardenVisit(`fight ${target}`, false, () =>
+        BlackRoseGarden.fightMonster(target),
+      );
       refreshBlackRoseGardenMonsters();
       if (nextBlackGardenRoseFight() === Monster.none) {
         set("_garbo_blackRoseFightsDone", true);
