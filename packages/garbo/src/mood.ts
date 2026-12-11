@@ -1,5 +1,6 @@
 import {
   alliedRadio,
+  availableAmount,
   booleanModifier,
   cliExecute,
   Effect,
@@ -20,9 +21,12 @@ import {
   $item,
   $location,
   $skill,
+  BatWingsRest,
   get,
   have,
+  MagicalSausages,
   Mood,
+  OscusSoda,
   uneffect,
 } from "libram";
 import { setChoice, sober } from "./lib";
@@ -34,12 +38,40 @@ import { FarmingStrategy } from "./farmingStrategy";
 import { globalOptions } from "./config";
 import { estimatedGarboTurns } from "./turns";
 
+/**
+ * libram's sausage MP source counts every casing as a sausage it can still
+ * make. Once 23 sausages are made today, that has it ask KoLmafia to grind a
+ * 24th, and KoLmafia then opens a confirmation dialog that waits for a click.
+ * Count only the casings that can still be ground today without that prompt.
+ */
+class CappedMagicalSausages extends MagicalSausages {
+  usesRemaining(): number {
+    if (!this.available()) return 0;
+    const grindable = Math.min(
+      availableAmount($item`magical sausage casing`),
+      Math.max(0, 23 - get("_sausagesMade")),
+    );
+    return Math.max(
+      0,
+      Math.min(
+        23 - get("_sausagesEaten"),
+        availableAmount($item`magical sausage`) + grindable,
+      ),
+    );
+  }
+}
+
 Mood.setDefaultOptions({
   songSlots: [
     $effects`Polka of Plenty`,
     $effects`Fat Leon's Phat Loot Lyric, Ur-Kel's Aria of Annoyance`,
     $effects`Chorale of Companionship`,
     $effects`The Ballad of Richie Thingfinder`,
+  ],
+  mpSources: [
+    new CappedMagicalSausages(),
+    OscusSoda.instance,
+    BatWingsRest.instance,
   ],
 });
 
